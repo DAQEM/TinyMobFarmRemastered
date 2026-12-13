@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Supplier;
 
-import static net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse;
+import static net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse;
 
 public class EntityComponent extends AbstractComponent {
 
@@ -139,8 +139,6 @@ public class EntityComponent extends AbstractComponent {
                 getTotalY() + getHeight(),
                 size,
                 0.0625F,
-                mouseX,
-                mouseY,
                 this.cachedEntity
         );
     }

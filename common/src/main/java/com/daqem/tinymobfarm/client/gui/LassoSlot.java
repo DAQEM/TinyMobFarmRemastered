@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 public class LassoSlot extends Slot {
 
 	public LassoSlot(Container container, int i, int j, int k) {
-		super(container, i, j, k);
+		super(container, i, j, k, Slot.Section.CONTAINER);
 	}
 
 	@Override

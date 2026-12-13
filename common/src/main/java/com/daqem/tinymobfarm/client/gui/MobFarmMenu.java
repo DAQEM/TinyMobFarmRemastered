@@ -40,12 +40,12 @@ public class MobFarmMenu extends AbstractContainerMenu {
 		});
 		
 		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(inv, i, i * 18 + 8, 142));
+			this.addSlot(new Slot(inv, i, i * 18 + 8, 142, Slot.Section.HOTBAR));
 		}
 		
 		for (int i = 0; i < 9; i++) {
 			for (int j = 0; j < 3; j++) {
-				this.addSlot(new Slot(inv, i + j * 9 + 9, i * 18 + 8, j * 18 + 84));
+				this.addSlot(new Slot(inv, i + j * 9 + 9, i * 18 + 8, j * 18 + 84, Slot.Section.INVENTORY));
 			}
 		}
 
