@@ -9,7 +9,7 @@ import com.daqem.tinymobfarm.util.EntityHelper;
 import com.daqem.tinymobfarm.util.FakePlayerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -314,7 +314,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NonNull Provider provider) {
+    public @NotNull CompoundTag getUpdateTag(HolderGetter.@NonNull Provider provider) {
         return this.saveWithoutMetadata(provider);
     }
 

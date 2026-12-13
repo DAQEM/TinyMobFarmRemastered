@@ -27,13 +27,7 @@ public class MobFarmScreen extends AbstractContainerScreen<MobFarmMenu> {
 	}
 
 	@Override
-	protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics, int i, int j) {
-	}
-
-	@Override
-	public void extractRenderState(@NonNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
-		this.extractTooltip(guiGraphics, mouseX, mouseY);
+	protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics) {
 	}
 
 	public ItemStack getLasso() {

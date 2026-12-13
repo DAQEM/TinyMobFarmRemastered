@@ -4,6 +4,24 @@ All notable changes to Tiny Mob Farm Remastered are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [23.1.0] - 2026-12-13
+
+### Changed
+- Ported Tiny Mob Farm Remastered from Minecraft 26.3 to Minecraft 26.4 across Fabric and NeoForge (Fabric API `0.169.4+26.4`, Fabric Loader `0.20.1`, NeoForge `26.4.0.25-beta`, NeoForm `26.4-1`, Fabric Loom `1.20.2`, ModDevGradle `2.0.150`, Gradle `9.9.4`, Knot `23.2.11`, UILib `23.1.0`, YAMLConfig `23.1.0`).
+- Updated `MobFarmScreen#extractLabels` and `EntityComponent` to Minecraft 26.4's GUI signatures, which no longer pass mouse coordinates and partial ticks alongside `GuiGraphicsExtractor`.
+- Assigned the `Slot.Section` now required by the `Slot` constructor to the lasso, inventory, and hotbar slots in `MobFarmMenu` and `LassoSlot`.
+- Updated `MobFarmBlockEntity#getUpdateTag` to accept `HolderGetter.Provider` instead of `HolderLookup.Provider`.
+- Registered the mob farm screen and block entity renderer through Knot's `SCREEN_REGISTRY` and `BLOCK_ENTITY_RENDERER_REGISTRY` on both loaders.
+- Updated `.github/workflows/publish.yml`, `.github/workflows/test.yml`, and the `mc-test` suite to target Minecraft 26.4.
+
+### Removed
+- Removed the `MobFarmScreen#extractRenderState` override, as container slots now draw their own tooltips.
+- Removed the unused NeoForge `SideProxyNeoForge` class.
+- Removed the redundant access widener and access transformer rules for `BlockEntityType.BlockEntitySupplier`, which is already public.
+
+### Fixed
+- Fixed the mob farm block loot tables using the outdated `conditions` list, which was ignored, so the `minecraft:survives_explosion` check never applied.
+
 ## [22.1.0] - 2026-12-13
 
 ### Changed
