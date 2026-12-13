@@ -1,0 +1,117 @@
+# Changelog
+
+All notable changes to Tiny Mob Farm Remastered are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [22.1.0] - 2026-12-13
+
+### Changed
+- Ported Tiny Mob Farm Remastered from Minecraft 26.2 to Minecraft 26.3 across Fabric and NeoForge (Fabric API `0.169.0+26.3`, Fabric Loader `0.20.1`, NeoForge `26.3.0.119`, NeoForm `26.3-1`, ModDevGradle `2.0.150`, Knot `22.2.10`, UILib `22.1.1`, YAMLConfig `22.1.1`).
+- Updated `MobFarmBlock#playerDestroy` to accept `ServerLevel` and `ServerPlayer`, and removed obsolete `codec()` / `BlockBehaviour.propertiesCodec()` overrides removed in Minecraft 26.3.
+- Migrated `MobFarmBlockItem` Shift-key tooltip check from GLFW `InputConstants.isKeyDown(Window, int)` to `Minecraft.getInstance().hasShiftDown()`.
+- Migrated `MobFarmRenderer` entity rotation from removed `PoseStack#mulPose(Quaternionfc)` to `PoseStack#rotateDegrees(Axis, float)`.
+- Rewrote `RecipeManagerMixin` to target `RecipeMap#create(HolderLookup)` via `@ModifyExpressionValue` on `HolderLookup#listElements()`, replacing the removed `RecipeManager#prepare` `LocalCapture` injection for Minecraft 26.3's data-driven recipe registry.
+- Updated `tinymobfarm-common.mixins.json` compatibility level to `JAVA_25`, replaced deprecated `mandatory = true` with `type = "required"` in `neoforge.mods.toml`, and updated `.github/workflows/publish.yml` and `.github/workflows/test.yml` to target `26.3` / `26.3-dev`.
+
+## [21.1.0] - 2026-07-30
+
+### Changed
+- Ported Tiny Mob Farm Remastered to Minecraft 26.2.
+
+## [20.1.0] - 2026-07-29
+
+### Changed
+- Ported Tiny Mob Farm Remastered to Minecraft 26.1.2 (Java 25, Knot, UILib, YAMLConfig, and updated multi-loader Gradle setup).
+
+## [19.1.1] - 2026-07-14
+
+### Fixed
+- Fixed mob farm description text.
+
+## [19.1.0] - 2026-02-19
+
+### Changed
+- Improved Gradle build configuration.
+
+### Fixed
+- Fixed sources jar `archiveClassifier` naming.
+
+## [19.0.1] - 2025-12-21
+
+### Added
+- Added additional language translations and expanded configuration options.
+- Improved container support for mob farm output transfer.
+
+### Changed
+- Ported Tiny Mob Farm Remastered to Minecraft 1.21.11.
+
+### Fixed
+- Fixed incorrect translation entries.
+
+## [19.0.0] - 2025-10-03
+
+### Changed
+- Ported Tiny Mob Farm Remastered to Minecraft 1.21.9.
+
+## [1.5.2-1.21.6] - 2025-09-12
+
+### Changed
+- Ported Tiny Mob Farm Remastered to Minecraft 1.21.6.
+
+### Fixed
+- Fixed an issue in `EnchantmentMixin` preventing other items from being enchanted.
+
+## [1.5.1-1.21.5] - 2025-07-11
+
+### Changed
+- Ported Tiny Mob Farm Remastered to Minecraft 1.21.5.
+
+## [1.5-1.21] - 2025-01-27
+
+### Changed
+- Migrated configuration from SuperMartijn642's Config Lib to YAML Config.
+
+## [1.4.1-1.21] - 2024-10-22
+
+### Fixed
+- Fixed datapack recipe and loot table issues.
+
+## [1.4-1.21] - 2024-10-21
+
+### Changed
+- Ported Tiny Mob Farm Remastered to Minecraft 1.21 and updated loot parameter handling.
+
+## [1.3-1.20.1] - 2024-10-19
+
+### Fixed
+- Removed redundant `.get()` call in `MobFarmBlockItem`.
+
+## [1.2.1-1.20.1] - 2024-04-11
+
+### Fixed
+- Fixed configuration issue requiring config regeneration.
+
+## [1.2-1.20.1] - 2024-04-07
+
+### Fixed
+- Fixed reported mob farm bug (#7).
+
+## [1.1-1.20.1] - 2024-03-22
+
+### Fixed
+- Fixed item model and mod dependency declarations.
+
+## [1.0-1.20.1] - 2024-03-19
+
+### Added
+- Added Chinese (`zh_cn`) translation and updated textures.
+
+### Changed
+- Improved mob farm screen and internal code structure.
+- Removed chat message on item drop.
+
+## [0.1-1.20.1] - 2024-03-13
+
+### Added
+- Initial release of Tiny Mob Farm Remastered for Minecraft 1.20.1 with tiered mob farms, Lasso capturing, Looting enchantment support, and configuration.

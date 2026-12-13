@@ -1,0 +1,76 @@
+name: tinymobfarm_smoke
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-8, 3, -8], to: [8, 3, 8], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [-8, 4, -8], to: [8, 8, 8] }
+  - server.world.set_time: { time: 6000 }
+  - server.world.set_weather: { weather: "clear" }
+  - server.player.teleport: { name: alice, pos: [0.5, 4.0, 0.5], yaw: 180.0, pitch: 0.0 }
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: mod_and_dependencies_loaded_on_both_sides
+    steps:
+      - server.hello: { save_as: srv }
+      - client.alice.hello: { save_as: cli }
+      - assert:
+          expr: "srv.mods contains 'tinymobfarm' && srv.mods contains 'knot' && srv.mods contains 'yamlconfig'"
+          message: "Expected tinymobfarm, knot, and yamlconfig on server"
+      - assert:
+          expr: "cli.mods contains 'tinymobfarm' && cli.mods contains 'knot' && cli.mods contains 'uilib' && cli.mods contains 'yamlconfig'"
+          message: "Expected tinymobfarm, knot, uilib, and yamlconfig on client"
+
+  - name: config_file_generated
+    steps:
+      - fs.assert_exists:
+          path: "config/tinymobfarm/tinymobfarm_common.yaml"
+          scope: server
+          exists: true
+      - fs.read:
+          path: "config/tinymobfarm/tinymobfarm_common.yaml"
+          scope: server
+          save_as: cfg
+      - assert:
+          expr: "cfg.content contains 'lassoDurability' && cfg.content contains 'blacklisted_mobs' && cfg.content contains 'ultimate'"
+          message: "Expected TinyMobFarm YAML config entries to be written"
+
+  - name: translations_resolved
+    steps:
+      - client.alice.i18n.get: { key: "item.tinymobfarm.lasso", save_as: lasso_name }
+      - client.alice.i18n.get: { key: "block.tinymobfarm.ultimate_farm", save_as: farm_name }
+      - client.alice.i18n.get: { key: "tinymobfarm.gui.redstone_disable", save_as: redstone_msg }
+      - assert:
+          expr: "lasso_name.value != 'item.tinymobfarm.lasso' && farm_name.value != 'block.tinymobfarm.ultimate_farm' && redstone_msg.value != 'tinymobfarm.gui.redstone_disable'"
+          message: "Expected en_us translations to resolve"
+
+  - name: lasso_enchantable_looting_and_unbreaking
+    steps:
+      - server.player.clear_inventory: { name: alice }
+      - server.player.set_gamemode: { name: alice, mode: survival }
+      - server.player.give: { name: alice, item: "tinymobfarm:lasso", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command:
+          command: "enchant alice minecraft:looting 3"
+          save_as: looting_res
+      - assert:
+          expr: "looting_res.success == true"
+          message: "Expected EnchantmentMixin to allow Looting on Lasso"
+      - server.run_command:
+          command: "enchant alice minecraft:unbreaking 3"
+          save_as: unbreaking_res
+      - assert:
+          expr: "unbreaking_res.success == true"
+          message: "Expected EnchantmentMixin to allow Unbreaking on Lasso"
+      - server.run_command:
+          command: "enchant alice minecraft:sharpness 1"
+          save_as: sharpness_res
+      - assert:
+          expr: "sharpness_res.success == false"
+          message: "Expected EnchantmentMixin to reject Sharpness on Lasso"

@@ -28,7 +28,7 @@ side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "knot"
-mandatory = true
+type = "required"
 versionRange = "[${knot_version},)"
 ordering = "AFTER"
 side = "BOTH"
