@@ -10,6 +10,7 @@ import com.daqem.tinymobfarm.config.TinyMobFarmConfig;
 import com.daqem.tinymobfarm.event.MobInteractionEvent;
 import com.daqem.tinymobfarm.item.TinyMobFarmItems;
 import com.daqem.tinymobfarm.item.component.LassoData;
+import com.daqem.tinymobfarm.util.FakePlayerHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -51,6 +52,7 @@ public class TinyMobFarm {
     public static void init() {
         TinyMobFarmConfig.init();
         MobInteractionEvent.registerEvent();
+        FakePlayerHelper.registerEvent();
         TinyMobFarmBlocks.BLOCKS.register();
         TinyMobFarmItems.ITEMS.register();
         TABS.register();

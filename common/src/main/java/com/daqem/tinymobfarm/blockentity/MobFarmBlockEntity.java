@@ -3,6 +3,7 @@ package com.daqem.tinymobfarm.blockentity;
 import com.daqem.knot.Knot;
 import com.daqem.tinymobfarm.MobFarmType;
 import com.daqem.tinymobfarm.TinyMobFarm;
+import com.daqem.tinymobfarm.block.MobFarmBlock;
 import com.daqem.tinymobfarm.client.gui.MobFarmMenu;
 import com.daqem.tinymobfarm.item.component.LassoData;
 import com.daqem.tinymobfarm.util.EntityHelper;
@@ -44,7 +45,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     public static final String MOB_FARM_DATA = "mobFarmData";
     public static final String CURR_PROGRESS = "currProgress";
 
-    private MobFarmType mobFarmData;
+    private final MobFarmType mobFarmType;
     private LivingEntity livingEntity;
     private Direction modelFacing = Direction.NORTH;
     private LassoData currentLassoData;
@@ -57,10 +58,9 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
         public int get(int i) {
             return switch (i) {
                 case 0 -> MobFarmBlockEntity.this.progress;
-                case 1 ->
-                        MobFarmBlockEntity.this.mobFarmData == null ? 0 : MobFarmBlockEntity.this.mobFarmData.getMaxProgress();
+                case 1 -> MobFarmBlockEntity.this.mobFarmType.getMaxProgress();
                 case 2 -> MobFarmBlockEntity.this.powered ? 1 : 0;
-                case 3 -> MobFarmBlockEntity.this.mobFarmData.ordinal();
+                case 3 -> MobFarmBlockEntity.this.mobFarmType.ordinal();
                 default -> 0;
             };
         }
@@ -81,6 +81,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
 
     public MobFarmBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(TinyMobFarm.MOB_FARM_TILE_ENTITY.get(), blockPos, blockState);
+        this.mobFarmType = ((MobFarmBlock) blockState.getBlock()).getMobFarmType();
     }
 
     @SuppressWarnings("unused")
@@ -142,15 +143,15 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
         if (this.isWorking()) {
             this.progress++;
             if (this.level != null) {
-                if (!this.level.isClientSide() && this.mobFarmData != null) {
-                    if (this.progress >= this.mobFarmData.getMaxProgress()) {
+                if (!this.level.isClientSide()) {
+                    if (this.progress >= this.mobFarmType.getMaxProgress()) {
                         this.progress = 0;
 
                         this.generateDrops();
 
                         if (level instanceof ServerLevel serverLevel) {
                             ServerPlayer daniel = FakePlayerHelper.getPlayer(serverLevel);
-                            this.getLasso().hurtAndBreak(this.mobFarmData.getRandomDamage(serverLevel.getRandom()), serverLevel, daniel, consumer -> {
+                            this.getLasso().hurtAndBreak(this.mobFarmType.getRandomDamage(serverLevel.getRandom()), serverLevel, daniel, consumer -> {
                             });
                         }
                         this.saveAndSync();
@@ -249,8 +250,8 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     public boolean isWorking() {
-        if (this.mobFarmData == null || this.getLasso().isEmpty() || this.isPowered()) return false;
-        return this.mobFarmData.isLassoValid(this.getLasso());
+        if (this.getLasso().isEmpty() || this.isPowered()) return false;
+        return this.mobFarmType.isLassoValid(this.getLasso());
     }
 
     public void updateRedstone() {
@@ -260,10 +261,6 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
 
     public ItemStack getLasso() {
         return this.items.getFirst();
-    }
-
-    public void setMobFarmData(MobFarmType mobFarmData) {
-        this.mobFarmData = mobFarmData;
     }
 
     public boolean isPowered() {
@@ -288,9 +285,6 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     @Override
     protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains(MOB_FARM_DATA, Tag.TAG_ANY_NUMERIC)) {
-            this.mobFarmData = MobFarmType.values()[tag.getInt(MOB_FARM_DATA)];
-        }
         if (tag.contains(CURR_PROGRESS, Tag.TAG_ANY_NUMERIC)) {
             this.progress = tag.getInt(CURR_PROGRESS);
         }
@@ -302,11 +296,10 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     @Override
     protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.saveAdditional(tag, registries);
-        if (this.mobFarmData != null) {
-            tag.putInt(MOB_FARM_DATA, this.mobFarmData.ordinal());
-            tag.putInt(CURR_PROGRESS, this.progress);
-            ContainerHelper.saveAllItems(tag, this.items, registries);
-        }
+        // The type comes from the block, this is only written for the versions that still read it.
+        tag.putInt(MOB_FARM_DATA, this.mobFarmType.ordinal());
+        tag.putInt(CURR_PROGRESS, this.progress);
+        ContainerHelper.saveAllItems(tag, this.items, registries);
     }
 
     @Nullable
@@ -327,7 +320,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
 
     @Override
     public @NotNull Component getDisplayName() {
-        return Component.translatable(mobFarmData.getUnlocalizedName());
+        return Component.translatable(this.mobFarmType.getUnlocalizedName());
     }
 
     @Override

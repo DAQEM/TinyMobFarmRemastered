@@ -4,6 +4,21 @@ All notable changes to Tiny Mob Farm Remastered are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [9.1.0-PR2] - 2026-12-15
+
+Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
+
+### Changed
+- Updated Knot to `9.2.0-PR2` and YAMLConfig to `9.1.0-PR3`.
+
+### Fixed
+- Fixed a crash when opening a mob farm that was not placed by a player, for example with `/setblock`. `MobFarmBlockEntity` now takes its farm type from its block.
+- Fixed the fake player used for loot and lasso damage staying in the first loaded level. `FakePlayerHelper` now keeps one per level and releases it when the level unloads.
+
+### Removed
+- Removed the unreachable lasso drop in `MobFarmBlock#playerDestroy`, as `onRemove` already drops it.
+- Removed the `icon` entry from `fabric.mod.json`, which pointed to a file that does not exist.
+
 ## [9.1.0-PR1] - 2026-12-15
 
 Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
