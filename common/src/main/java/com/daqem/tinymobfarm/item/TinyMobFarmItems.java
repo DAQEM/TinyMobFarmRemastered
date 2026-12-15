@@ -26,10 +26,10 @@ public interface TinyMobFarmItems {
     RegistryEntry<LassoItem> LASSO = item("lasso", LassoItem::new);
 
     static <T extends Item> RegistryEntry<T> blockItem(String id, Function<Item.Properties, T> constructor) {
-        return ITEMS.register(id, (key) -> constructor.apply(new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+        return ITEMS.register(id, () -> constructor.apply(new Item.Properties()));
     }
 
     static <T extends Item> RegistryEntry<T> item(String id, Function<Item.Properties, T> constructor) {
-        return ITEMS.register(id, (key) -> constructor.apply(((ItemPropertiesExtension) new Item.Properties().setId(key)).knot$tab(TinyMobFarm.TINY_MOB_FARM_TAB.getKey())));
+        return ITEMS.register(id, () -> constructor.apply(((ItemPropertiesExtension) new Item.Properties()).knot$tab(TinyMobFarm.TINY_MOB_FARM_TAB.getKey())));
     }
 }

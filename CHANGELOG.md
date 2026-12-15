@@ -4,6 +4,25 @@ All notable changes to Tiny Mob Farm Remastered are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [9.1.0-PR1] - 2026-12-15
+
+Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
+
+### Added
+- Added a `publish-snapshot.yml` workflow, which publishes `-PR` versions from the `1.21.1-snapshot` branch to the DAQEM snapshot Maven.
+
+### Changed
+- Backported Tiny Mob Farm Remastered `23.1.0` from Minecraft 26.4 to Minecraft 1.21.1 across Fabric and NeoForge (Java 21, Fabric API `0.116.19+1.21.1`, Fabric Loader `0.20.1`, NeoForge `21.1.268`, Parchment `2024.11.17`, Fabric Loom Remap `1.17.21`, ModDevGradle `2.0.150`, Gradle `9.9.4`, Knot `9.2.0-PR1`, UILib `9.1.0-PR2`, YAMLConfig `9.1.0-PR2`).
+- Converted the recipes and block loot tables to the Minecraft 1.21.1 data format.
+- `MobFarmRenderer` renders the captured mob directly from the block entity, as Minecraft 1.21.1 has no render states.
+- `MobFarmBlock` drops its lasso in `onRemove`, as Minecraft 1.21.1 does not drop the contents of a removed container by itself.
+- The config toggles that disable farms filter their recipes in `RecipeManager`, as Minecraft 1.21.1 has no `RecipeMap`.
+- The mob farm blocks are registered for the cutout render layer on Fabric, as Minecraft 1.21.1 does not derive it from the textures.
+
+### Removed
+- Removed the `assets/tinymobfarm/items` definitions, as Minecraft 1.21.1 loads `models/item` directly.
+- Removed `MobFarmRenderState`.
+
 ## [23.1.0] - 2026-12-13
 
 ### Changed

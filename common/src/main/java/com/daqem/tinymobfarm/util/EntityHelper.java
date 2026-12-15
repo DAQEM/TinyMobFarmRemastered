@@ -8,12 +8,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -44,7 +42,7 @@ public class EntityHelper {
         LassoData data = lasso.get(TinyMobFarm.LASSO_DATA.get());
         if (data == null) return null;
         CompoundTag mobData = data.mobData().copy();
-        Identifier id = data.mobId();
+        ResourceLocation id = data.mobId();
 
         DoubleTag x = DoubleTag.valueOf(pos.getX() + 0.5);
         DoubleTag y = DoubleTag.valueOf(pos.getY());
@@ -56,7 +54,7 @@ public class EntityHelper {
         mobData.put("Pos", mobPos);
         mobData.putString("id", id.toString());
 
-        Entity entity = EntityType.loadEntityRecursive(mobData, level, new EntitySpawnRequest(EntitySpawnReason.MOB_SUMMONED, true), e -> e);
+        Entity entity = EntityType.loadEntityRecursive(mobData, level, e -> e);
         if (entity != null) {
             entity.xRotO = entity.getXRot();
             entity.yRotO = entity.getYRot();

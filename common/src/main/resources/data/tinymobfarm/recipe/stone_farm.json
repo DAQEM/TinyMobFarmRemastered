@@ -6,10 +6,18 @@
 		"CSC"
 	],
 	"key": {
-		"B": "tinymobfarm:wood_farm",
-		"M": "minecraft:bookshelf",
-		"C": "minecraft:stone",
-		"S": "minecraft:obsidian"
+		"B": {
+			"item": "tinymobfarm:wood_farm"
+		},
+		"M": {
+			"item": "minecraft:bookshelf"
+		},
+		"C": {
+			"item": "minecraft:stone"
+		},
+		"S": {
+			"item": "minecraft:obsidian"
+		}
 	},
 	"result": {
 		"id": "tinymobfarm:stone_farm"

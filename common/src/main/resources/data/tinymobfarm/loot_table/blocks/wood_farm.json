@@ -10,10 +10,11 @@
 					"name": "tinymobfarm:wood_farm"
 				}
 			],
-			"condition": {
-				"type": "minecraft:survives_explosion"
-			}
-
+			"conditions": [
+				{
+					"condition": "minecraft:survives_explosion"
+				}
+			]
 		}
 	]
 }
