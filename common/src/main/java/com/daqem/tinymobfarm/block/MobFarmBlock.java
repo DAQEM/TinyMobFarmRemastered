@@ -13,7 +13,6 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -87,7 +86,6 @@ public class MobFarmBlock extends BaseEntityBlock {
 
 		BlockEntity tileEntity = level.getBlockEntity(pos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
-			mobFarmBlockEntity.setMobFarmData(mobFarmType);
 			mobFarmBlockEntity.updateRedstone();
 		}
 	}
@@ -128,19 +126,6 @@ public class MobFarmBlock extends BaseEntityBlock {
 		// Minecraft 1.21.1 does not drop the contents of a removed container by itself.
 		Containers.dropContentsOnDestroy(blockState, newState, level, blockPos);
 		super.onRemove(blockState, level, blockPos, newState, movedByPiston);
-	}
-
-	@Override
-	public void playerDestroy(Level level, @NotNull Player player, @NotNull BlockPos blockPos, @NotNull BlockState blockState, @Nullable BlockEntity blockEntity, @NotNull ItemStack itemStack) {
-		BlockEntity tileEntity = level.getBlockEntity(blockPos);
-		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
-			ItemStack lasso = mobFarmBlockEntity.getLasso();
-			if (!lasso.isEmpty()) {
-				ItemEntity drop = new ItemEntity(level, blockPos.getX() + 0.5, blockPos.getY() + 0.3, blockPos.getZ() + 0.5, lasso);
-				level.addFreshEntity(drop);
-			}
-		}
-		super.playerDestroy(level, player, blockPos, blockState, blockEntity, itemStack);
 	}
 
 	@Override

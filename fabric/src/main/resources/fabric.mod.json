@@ -12,7 +12,6 @@
     "sources": "${mod_repository}"
   },
   "license": "${mod_license}",
-  "icon": "icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
