@@ -3,11 +3,11 @@ package com.daqem.tinymobfarm.client.gui;
 import com.daqem.tinymobfarm.client.gui.components.MobFarmComponent;
 import com.daqem.uilib.gui.AbstractContainerScreen;
 import com.daqem.uilib.gui.background.BlurredBackground;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public class MobFarmScreen extends AbstractContainerScreen<MobFarmMenu> {
 
@@ -27,7 +27,7 @@ public class MobFarmScreen extends AbstractContainerScreen<MobFarmMenu> {
 	}
 
 	@Override
-	protected void extractLabels(@NonNull GuiGraphicsExtractor guiGraphics) {
+	protected void renderLabels(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
 	}
 
 	public ItemStack getLasso() {

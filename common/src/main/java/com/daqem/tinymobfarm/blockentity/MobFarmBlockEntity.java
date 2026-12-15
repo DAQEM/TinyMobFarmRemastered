@@ -9,9 +9,10 @@ import com.daqem.tinymobfarm.util.EntityHelper;
 import com.daqem.tinymobfarm.util.FakePlayerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -33,11 +34,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
@@ -226,7 +224,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
                         String mobId = data.mobId().toString();
                         CompoundTag entityData = data.mobData().copy();
                         entityData.putString("id", mobId);
-                        Entity newModel = EntityType.loadEntityRecursive(entityData, this.level, new EntitySpawnRequest(EntitySpawnReason.COMMAND, true), entity -> entity);
+                        Entity newModel = EntityType.loadEntityRecursive(entityData, this.level, entity -> entity);
 
                         if (newModel instanceof LivingEntity living) {
                             living.setId(living.getUUID().hashCode());
@@ -288,22 +286,26 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     @Override
-    protected void loadAdditional(@NonNull ValueInput input) {
-        super.loadAdditional(input);
-        input.getInt(MOB_FARM_DATA).ifPresent(value -> this.mobFarmData = MobFarmType.values()[value]);
-        input.getInt(CURR_PROGRESS).ifPresent(value -> this.progress = value);
+    protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
+        super.loadAdditional(tag, registries);
+        if (tag.contains(MOB_FARM_DATA, Tag.TAG_ANY_NUMERIC)) {
+            this.mobFarmData = MobFarmType.values()[tag.getInt(MOB_FARM_DATA)];
+        }
+        if (tag.contains(CURR_PROGRESS, Tag.TAG_ANY_NUMERIC)) {
+            this.progress = tag.getInt(CURR_PROGRESS);
+        }
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(input, this.items);
+        ContainerHelper.loadAllItems(tag, this.items, registries);
         this.shouldUpdate = true;
     }
 
     @Override
-    protected void saveAdditional(@NonNull ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
+        super.saveAdditional(tag, registries);
         if (this.mobFarmData != null) {
-            output.putInt(MOB_FARM_DATA, this.mobFarmData.ordinal());
-            output.putInt(CURR_PROGRESS, this.progress);
-            ContainerHelper.saveAllItems(output, this.items);
+            tag.putInt(MOB_FARM_DATA, this.mobFarmData.ordinal());
+            tag.putInt(CURR_PROGRESS, this.progress);
+            ContainerHelper.saveAllItems(tag, this.items, registries);
         }
     }
 
@@ -314,12 +316,12 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(HolderGetter.@NonNull Provider provider) {
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider provider) {
         return this.saveWithoutMetadata(provider);
     }
 
     @Override
-    public AbstractContainerMenu createMenu(int windowId, @NonNull Inventory inv, @NonNull Player player) {
+    public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory inv, @NotNull Player player) {
         return new MobFarmMenu(windowId, inv, this, this.dataAccess);
     }
 
@@ -372,7 +374,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     @Override
-    public boolean stillValid(@NonNull Player player) {
+    public boolean stillValid(@NotNull Player player) {
         return Container.stillValidBlockEntity(this, player);
     }
 

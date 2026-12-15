@@ -5,14 +5,14 @@ import com.daqem.tinymobfarm.item.component.LassoData;
 import com.daqem.tinymobfarm.util.EntityHelper;
 import com.daqem.uilib.gui.component.AbstractComponent;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Supplier;
 
-import static net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse;
+import static net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse;
 
 public class EntityComponent extends AbstractComponent {
 
@@ -26,7 +26,7 @@ public class EntityComponent extends AbstractComponent {
         this.itemStackSupplier = itemStackSupplier;
     }
 
-    public void renderEntity(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    public void renderEntity(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         ItemStack lasso = itemStackSupplier.get();
         if (lasso.isEmpty()) {
             this.cachedEntity = null;
@@ -131,7 +131,7 @@ public class EntityComponent extends AbstractComponent {
         float maxDimension = Math.max(this.cachedEntity.getBbWidth(), this.cachedEntity.getBbHeight());
         int size = (int) (30.0F * (1.8F / Math.max(maxDimension, 1.8F)));
 
-        extractEntityInInventoryFollowsMouse(
+        renderEntityInInventoryFollowsMouse(
                 guiGraphics,
                 getTotalX(),
                 getTotalY(),
@@ -139,12 +139,14 @@ public class EntityComponent extends AbstractComponent {
                 getTotalY() + getHeight(),
                 size,
                 0.0625F,
+                mouseX,
+                mouseY,
                 this.cachedEntity
         );
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, int parentWidth, int parentHeight) {
+    public void extractRenderState(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, int parentWidth, int parentHeight) {
         renderEntity(guiGraphics, mouseX, mouseY);
     }
 }

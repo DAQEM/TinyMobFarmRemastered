@@ -6,10 +6,18 @@
 		"CSC"
 	],
 	"key": {
-		"B": "tinymobfarm:diamond_farm",
-		"M": "minecraft:ghast_tear",
-		"C": "minecraft:nether_star",
-		"S": "minecraft:emerald_block"
+		"B": {
+			"item": "tinymobfarm:diamond_farm"
+		},
+		"M": {
+			"item": "minecraft:ghast_tear"
+		},
+		"C": {
+			"item": "minecraft:nether_star"
+		},
+		"S": {
+			"item": "minecraft:emerald_block"
+		}
 	},
 	"result": {
 		"id": "tinymobfarm:emerald_farm"

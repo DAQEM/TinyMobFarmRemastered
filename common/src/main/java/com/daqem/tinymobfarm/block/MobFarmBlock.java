@@ -5,14 +5,13 @@ import java.util.function.Consumer;
 import com.daqem.tinymobfarm.TinyMobFarm;
 import com.daqem.tinymobfarm.blockentity.MobFarmBlockEntity;
 import com.daqem.tinymobfarm.MobFarmType;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -32,13 +31,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 public class MobFarmBlock extends BaseEntityBlock {
 
@@ -57,6 +54,11 @@ public class MobFarmBlock extends BaseEntityBlock {
 
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 		this.mobFarmType = mobFarmType;
+	}
+
+	@Override
+	protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
+		return simpleCodec(properties -> new MobFarmBlock(this.mobFarmType, properties));
 	}
 
 	public MobFarmType getMobFarmType() {
@@ -80,7 +82,7 @@ public class MobFarmBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	public void setPlacedBy(@NonNull Level level, @NonNull BlockPos pos, @NonNull BlockState state, @Nullable LivingEntity placer, @NonNull ItemStack stack) {
+	public void setPlacedBy(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @Nullable LivingEntity placer, @NotNull ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
 
 		BlockEntity tileEntity = level.getBlockEntity(pos);
@@ -91,20 +93,20 @@ public class MobFarmBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected @NotNull InteractionResult useItemOn(@NonNull ItemStack itemStack, @NonNull BlockState blockState, @NonNull Level level, @NonNull BlockPos blockPos, @NonNull Player player, @NonNull InteractionHand interactionHand, @NonNull BlockHitResult blockHitResult) {
-		if (level.isClientSide()) return InteractionResult.SUCCESS;
+	protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack itemStack, @NotNull BlockState blockState, @NotNull Level level, @NotNull BlockPos blockPos, @NotNull Player player, @NotNull InteractionHand interactionHand, @NotNull BlockHitResult blockHitResult) {
+		if (level.isClientSide()) return ItemInteractionResult.SUCCESS;
 
 		BlockEntity tileEntity = level.getBlockEntity(blockPos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
 			player.openMenu(mobFarmBlockEntity);
 		}
 
-		return InteractionResult.SUCCESS;
+		return ItemInteractionResult.CONSUME;
 	}
 
 	@Override
-	protected @NotNull BlockState updateShape(@NonNull BlockState blockState, LevelReader levelReader, @NonNull ScheduledTickAccess scheduledTickAccess, @NonNull BlockPos blockPos, @NonNull Direction direction, @NonNull BlockPos blockPos2, @NonNull BlockState blockState2, @NonNull RandomSource randomSource) {
-		BlockEntity tileEntity = levelReader.getBlockEntity(blockPos);
+	protected @NotNull BlockState updateShape(@NotNull BlockState blockState, @NotNull Direction direction, @NotNull BlockState blockState2, LevelAccessor levelAccessor, @NotNull BlockPos blockPos, @NotNull BlockPos blockPos2) {
+		BlockEntity tileEntity = levelAccessor.getBlockEntity(blockPos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
 			mobFarmBlockEntity.updateRedstone();
 			mobFarmBlockEntity.saveAndSync();
@@ -113,7 +115,7 @@ public class MobFarmBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void neighborChanged(@NonNull BlockState blockState, Level level, @NonNull BlockPos blockPos, @NonNull Block block, @Nullable Orientation orientation, boolean bl) {
+	protected void neighborChanged(@NotNull BlockState blockState, Level level, @NotNull BlockPos blockPos, @NotNull Block block, @NotNull BlockPos blockPos2, boolean bl) {
 		BlockEntity tileEntity = level.getBlockEntity(blockPos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
 			mobFarmBlockEntity.updateRedstone();
@@ -122,7 +124,14 @@ public class MobFarmBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	public void playerDestroy(ServerLevel level, @NonNull ServerPlayer player, @NonNull BlockPos blockPos, @NonNull BlockState blockState, @Nullable BlockEntity blockEntity, @NonNull ItemStack itemStack) {
+	protected void onRemove(@NotNull BlockState blockState, @NotNull Level level, @NotNull BlockPos blockPos, @NotNull BlockState newState, boolean movedByPiston) {
+		// Minecraft 1.21.1 does not drop the contents of a removed container by itself.
+		Containers.dropContentsOnDestroy(blockState, newState, level, blockPos);
+		super.onRemove(blockState, level, blockPos, newState, movedByPiston);
+	}
+
+	@Override
+	public void playerDestroy(Level level, @NotNull Player player, @NotNull BlockPos blockPos, @NotNull BlockState blockState, @Nullable BlockEntity blockEntity, @NotNull ItemStack itemStack) {
 		BlockEntity tileEntity = level.getBlockEntity(blockPos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
 			ItemStack lasso = mobFarmBlockEntity.getLasso();
@@ -135,29 +144,29 @@ public class MobFarmBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	public @NotNull VoxelShape getShape(@NonNull BlockState blockState, @NonNull BlockGetter blockGetter, @NonNull BlockPos blockPos, @NonNull CollisionContext collisionContext) {
+	public @NotNull VoxelShape getShape(@NotNull BlockState blockState, @NotNull BlockGetter blockGetter, @NotNull BlockPos blockPos, @NotNull CollisionContext collisionContext) {
 		return BOUNDING_BOX;
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(@NonNull BlockState blockState) {
+	protected boolean propagatesSkylightDown(@NotNull BlockState blockState, @NotNull BlockGetter blockGetter, @NotNull BlockPos blockPos) {
 		return true;
 	}
 
 	@Nullable
 	@Override
-	public BlockEntity newBlockEntity(@NonNull BlockPos blockPos, @NonNull BlockState blockState) {
+	public BlockEntity newBlockEntity(@NotNull BlockPos blockPos, @NotNull BlockState blockState) {
 		return new MobFarmBlockEntity(blockPos, blockState);
 	}
 
 	@Nullable
 	@Override
-	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@NonNull Level level, @NonNull BlockState blockState, @NonNull BlockEntityType<T> blockEntityType) {
+	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@NotNull Level level, @NotNull BlockState blockState, @NotNull BlockEntityType<T> blockEntityType) {
 		return MobFarmBlock.createTickerHelper(blockEntityType, TinyMobFarm.MOB_FARM_TILE_ENTITY.get(), MobFarmBlockEntity::tick);
 	}
 
 	@Override
-	public @NotNull RenderShape getRenderShape(@NonNull BlockState blockState) {
+	public @NotNull RenderShape getRenderShape(@NotNull BlockState blockState) {
 		return RenderShape.MODEL;
 	}
 }

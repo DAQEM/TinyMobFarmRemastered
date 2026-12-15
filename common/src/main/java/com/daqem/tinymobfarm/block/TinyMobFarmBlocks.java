@@ -25,6 +25,6 @@ public interface TinyMobFarmBlocks {
     RegistryEntry<MobFarmBlock> ULTIMATE_MOB_FARM_BLOCK = block("ultimate_farm", p -> new MobFarmBlock(MobFarmType.ULTIMATE, p));
 
     static <T extends Block> RegistryEntry<T> block(String id, Function<BlockBehaviour.Properties, T> constructor) {
-        return BLOCKS.register(id, (key) -> constructor.apply(BlockBehaviour.Properties.of().setId(key)));
+        return BLOCKS.register(id, () -> constructor.apply(BlockBehaviour.Properties.of()));
     }
 }

@@ -14,7 +14,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 public class MobFarmMenu extends AbstractContainerMenu {
 
@@ -40,12 +39,12 @@ public class MobFarmMenu extends AbstractContainerMenu {
 		});
 		
 		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(inv, i, i * 18 + 8, 142, Slot.Section.HOTBAR));
+			this.addSlot(new Slot(inv, i, i * 18 + 8, 142));
 		}
 		
 		for (int i = 0; i < 9; i++) {
 			for (int j = 0; j < 3; j++) {
-				this.addSlot(new Slot(inv, i + j * 9 + 9, i * 18 + 8, j * 18 + 84, Slot.Section.INVENTORY));
+				this.addSlot(new Slot(inv, i + j * 9 + 9, i * 18 + 8, j * 18 + 84));
 			}
 		}
 
@@ -57,12 +56,12 @@ public class MobFarmMenu extends AbstractContainerMenu {
 	}
 
 	@Override
-	public boolean stillValid(@NonNull Player player) {
+	public boolean stillValid(@NotNull Player player) {
 		return true;
 	}
 	
 	@Override
-	public @NotNull ItemStack quickMoveStack(@NonNull Player player, int index) {
+	public @NotNull ItemStack quickMoveStack(@NotNull Player player, int index) {
 		Slot slot = slots.get(index);
 		if (!slot.hasItem()) {
 			return ItemStack.EMPTY;
@@ -71,7 +70,7 @@ public class MobFarmMenu extends AbstractContainerMenu {
 		ItemStack originalItemStack = slot.getItem();
 		ItemStack copiedItemStack = originalItemStack.copy();
 
-		int containerSlots = slots.size() - player.getInventory().getNonEquipmentItems().size();
+		int containerSlots = slots.size() - player.getInventory().items.size();
 		boolean moved = index < containerSlots
 				? this.moveItemStackTo(originalItemStack, containerSlots, slots.size(), true)
 				: this.moveItemStackTo(originalItemStack, 0, containerSlots, false);
