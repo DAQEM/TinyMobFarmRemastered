@@ -63,13 +63,8 @@ public enum MobFarmType {
     }
 
     public boolean isLassoValid(ItemStack lasso) {
-        boolean hasData = lasso.has(TinyMobFarm.LASSO_DATA.get());
-        if (hasData) {
-            LassoData lassoData = lasso.get(TinyMobFarm.LASSO_DATA.get());
-            return this.canFarmHostile.get() || (lassoData != null && !lassoData.mobHostile());
-        }
-        return false;
-
+        LassoData lassoData = LassoData.get(lasso);
+        return lassoData != null && (this.canFarmHostile.get() || !lassoData.mobHostile());
     }
 
     public int getMaxProgress() {

@@ -22,6 +22,8 @@ public class RecipeManagerMixin {
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/Map;entrySet()Ljava/util/Set;",
+                    // The second call is on the parsed recipes, which are grouped by type
+                    ordinal = 0,
                     remap = false
             )
     )

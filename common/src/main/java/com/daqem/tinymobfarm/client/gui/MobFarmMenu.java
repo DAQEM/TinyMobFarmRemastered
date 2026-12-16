@@ -2,7 +2,6 @@ package com.daqem.tinymobfarm.client.gui;
 
 import com.daqem.tinymobfarm.MobFarmType;
 import com.daqem.tinymobfarm.TinyMobFarm;
-import com.daqem.tinymobfarm.blockentity.MobFarmBlockEntity;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,15 +27,7 @@ public class MobFarmMenu extends AbstractContainerMenu {
 
 		this.containerData = containerData;
 
-		this.addSlot(new LassoSlot(container, LASSO_SLOT, LASSO_SLOT_X, LASSO_SLOT_Y) {
-			@Override
-			public void setChanged() {
-				super.setChanged();
-				if (this.container instanceof MobFarmBlockEntity mobFarmBlockEntity) {
-					mobFarmBlockEntity.saveAndSync();
-				}
-			}
-		});
+		this.addSlot(new LassoSlot(container, LASSO_SLOT, LASSO_SLOT_X, LASSO_SLOT_Y));
 		
 		for (int i = 0; i < 9; i++) {
 			this.addSlot(new Slot(inv, i, i * 18 + 8, 142));

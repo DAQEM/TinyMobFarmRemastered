@@ -16,7 +16,7 @@ public class TinyMobFarmClientFabric implements ClientModInitializer {
         Knot.SCREEN_REGISTRY.bind(TinyMobFarm.MOB_FARM_CONTAINER, MobFarmScreen::new);
         Knot.BLOCK_ENTITY_RENDERER_REGISTRY.bind(TinyMobFarm.MOB_FARM_TILE_ENTITY, MobFarmRenderer::new);
 
-        // Fabric ignores the NeoForge-only "render_type" of the block models, so the glass needs this to be see-through.
+        // Fabric ignores the Forge-only "render_type" of the block models, so the glass needs this to be see-through.
         BlockRenderLayerMap.INSTANCE.putBlocks(
                 RenderType.cutout(),
                 TinyMobFarmBlocks.WOODEN_MOB_FARM_BLOCK.get(),

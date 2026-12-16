@@ -10,7 +10,6 @@ import com.daqem.tinymobfarm.util.EntityHelper;
 import com.daqem.tinymobfarm.util.FakePlayerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -151,7 +150,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
 
                         if (level instanceof ServerLevel serverLevel) {
                             ServerPlayer daniel = FakePlayerHelper.getPlayer(serverLevel);
-                            this.getLasso().hurtAndBreak(this.mobFarmType.getRandomDamage(serverLevel.getRandom()), serverLevel, daniel, consumer -> {
+                            this.getLasso().hurtAndBreak(this.mobFarmType.getRandomDamage(serverLevel.getRandom()), daniel, player -> {
                             });
                         }
                         this.saveAndSync();
@@ -176,10 +175,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
 
     private void generateDrops() {
         ItemStack lasso = this.getLasso();
-        if (lasso.has(TinyMobFarm.LASSO_DATA.get())) {
-            LassoData stackData = lasso.get(TinyMobFarm.LASSO_DATA.get());
-            if (stackData == null) return;
-
+        if (LassoData.has(lasso)) {
             if (this.level instanceof ServerLevel serverLevel) {
                 List<ItemStack> drops = EntityHelper.generateLoot(serverLevel, lasso);
                 Direction direction = Direction.DOWN;
@@ -219,7 +215,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
                 this.livingEntity = null;
                 this.currentLassoData = null;
             } else {
-                LassoData data = this.getLasso().get(TinyMobFarm.LASSO_DATA.get());
+                LassoData data = LassoData.get(this.getLasso());
                 if (data != null) {
                     if (this.livingEntity == null || !data.equals(this.currentLassoData)) {
                         String mobId = data.mobId().toString();
@@ -260,7 +256,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     public ItemStack getLasso() {
-        return this.items.getFirst();
+        return this.items.get(0);
     }
 
     public boolean isPowered() {
@@ -283,23 +279,23 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     @Override
-    protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(@NotNull CompoundTag tag) {
+        super.load(tag);
         if (tag.contains(CURR_PROGRESS, Tag.TAG_ANY_NUMERIC)) {
             this.progress = tag.getInt(CURR_PROGRESS);
         }
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag, this.items, registries);
+        ContainerHelper.loadAllItems(tag, this.items);
         this.shouldUpdate = true;
     }
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(@NotNull CompoundTag tag) {
+        super.saveAdditional(tag);
         // The type comes from the block, this is only written for the versions that still read it.
         tag.putInt(MOB_FARM_DATA, this.mobFarmType.ordinal());
         tag.putInt(CURR_PROGRESS, this.progress);
-        ContainerHelper.saveAllItems(tag, this.items, registries);
+        ContainerHelper.saveAllItems(tag, this.items);
     }
 
     @Nullable
@@ -309,8 +305,8 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider provider) {
-        return this.saveWithoutMetadata(provider);
+    public @NotNull CompoundTag getUpdateTag() {
+        return this.saveWithoutMetadata();
     }
 
     @Override
@@ -355,7 +351,7 @@ public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Con
     @Override
     public void setItem(int i, ItemStack itemStack) {
         ItemStack itemStack2 = this.items.get(i);
-        boolean bl = !itemStack.isEmpty() && ItemStack.isSameItemSameComponents(itemStack2, itemStack);
+        boolean bl = !itemStack.isEmpty() && ItemStack.isSameItemSameTags(itemStack2, itemStack);
         this.items.set(i, itemStack);
         if (itemStack.getCount() > this.getMaxStackSize()) {
             itemStack.setCount(this.getMaxStackSize());

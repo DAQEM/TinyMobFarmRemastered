@@ -31,6 +31,6 @@ public class MobFarmScreen extends AbstractContainerScreen<MobFarmMenu> {
 	}
 
 	public ItemStack getLasso() {
-		return this.menu.slots.getFirst().getItem();
+		return this.menu.slots.get(0).getItem();
 	}
 }

@@ -1,6 +1,5 @@
 package com.daqem.tinymobfarm.client.gui.components;
 
-import com.daqem.tinymobfarm.TinyMobFarm;
 import com.daqem.tinymobfarm.item.component.LassoData;
 import com.daqem.tinymobfarm.util.EntityHelper;
 import com.daqem.uilib.gui.component.AbstractComponent;
@@ -33,7 +32,7 @@ public class EntityComponent extends AbstractComponent {
             this.cachedLassoData = null;
             return;
         }
-        LassoData lassoData = lasso.get(TinyMobFarm.LASSO_DATA.get());
+        LassoData lassoData = LassoData.get(lasso);
         if (lassoData == null) return;
 
         Minecraft minecraft = Minecraft.getInstance();
@@ -131,18 +130,19 @@ public class EntityComponent extends AbstractComponent {
         float maxDimension = Math.max(this.cachedEntity.getBbWidth(), this.cachedEntity.getBbHeight());
         int size = (int) (30.0F * (1.8F / Math.max(maxDimension, 1.8F)));
 
+        // Minecraft 1.20.1 expects the position of the feet instead of an area, and doesn't cut off what is outside of it.
+        int feetY = Math.round(centerY + size * (this.cachedEntity.getBbHeight() / 2.0F + 0.0625F));
+        guiGraphics.enableScissor(getTotalX(), getTotalY(), getTotalX() + getWidth(), getTotalY() + getHeight());
         renderEntityInInventoryFollowsMouse(
                 guiGraphics,
-                getTotalX(),
-                getTotalY(),
-                getTotalX() + getWidth(),
-                getTotalY() + getHeight(),
+                Math.round(centerX),
+                feetY,
                 size,
-                0.0625F,
-                mouseX,
-                mouseY,
+                centerX - mouseX,
+                centerY - mouseY,
                 this.cachedEntity
         );
+        guiGraphics.disableScissor();
     }
 
     @Override
