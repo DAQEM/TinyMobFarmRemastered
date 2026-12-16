@@ -4,6 +4,29 @@ All notable changes to Tiny Mob Farm Remastered are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0-PR1] - 2026-12-16
+
+Backport of Tiny Mob Farm Remastered `9.1.0-PR2` (Minecraft 1.21.1) to Minecraft 1.20.1 on Fabric and Forge. Snapshot build, published to `https://maven.daqem.com/snapshots` only. The farms, lasso, config and fixes of `9.1.0-PR2` are kept, except for the differences below.
+
+### Changed
+- Backported to Minecraft 1.20.1 and Java 17 (Fabric API `0.92.13+1.20.1`, Fabric Loader `0.20.1`, Forge `47.4.29`, Parchment `2023.09.03`). Forge replaces NeoForge, so `tinymobfarm-neoforge` is now `tinymobfarm-forge`.
+- Updated the DAQEM dependencies to their 1.20.1 snapshots: Knot `2.0.0-PR1`, UILib `2.0.0-PR1` and YAMLConfig `2.0.0-PR1`.
+- The build uses `fabric-loom` `1.10.5`, ModDevGradle (`net.neoforged.moddev.legacyforge`) `2.0.150` and Gradle `8.14.9`. `tinymobfarm-fabric` is published with intermediary names and `tinymobfarm-forge` with SRG names, both with `tinymobfarm.refmap.json`. `tinymobfarm-common` keeps its Mojang names.
+- CI: `publish.yml` runs on `1.20.1`, `publish-snapshot.yml` on `1.20.1-snapshot` and `test.yml` on both.
+- The mc-test scenarios only run on Fabric, as mc-test can't launch Forge.
+- Converted the recipes, loot tables and tags to the Minecraft 1.20.1 data format.
+
+### Differences from 9.1.0-PR2
+- Minecraft 1.20.1 has no item components. The captured mob is stored in the `capturedMob` NBT tag of the lasso, with the same fields as the `tinymobfarm:lasso_data` component. `LassoData` has `get`, `has`, `set` and `remove` methods instead of codecs.
+- Lassos also accept Mending and Curse of Vanishing, like everything with durability in Minecraft 1.20.1.
+
+### Fixed
+- Mob farms with a sheep give wool again. They used the loot table of the entity type, which has no wool in this version. The loot table of the captured mob is used now.
+- The message for a blacklisted mob showed its translation key.
+
+### Removed
+- Removed the unused `architectury.common.json`.
+
 ## [9.1.0-PR2] - 2026-12-15
 
 Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.

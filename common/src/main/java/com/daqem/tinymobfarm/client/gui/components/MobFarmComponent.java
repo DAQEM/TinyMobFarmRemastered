@@ -74,6 +74,6 @@ public class MobFarmComponent extends SpriteComponent {
             }
         }
 
-        return component.copy().withColor(0xFFFF5555);
+        return component.copy().withStyle(style -> style.withColor(0xFF5555));
     }
 }

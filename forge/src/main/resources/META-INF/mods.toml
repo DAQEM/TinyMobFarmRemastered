@@ -1,51 +1,47 @@
 modLoader = "javafml"
-loaderVersion = "[1,)"
+loaderVersion = "[47,)"
 issueTrackerURL = "${mod_repository}/issues"
 license = "${mod_license}"
 
 [[mods]]
 modId = "${mod_id}"
 version = "${version}"
-license = "${mod_license}"
 displayName = "${mod_name}"
 authors = "${mod_author}"
 credits = "${mod_author}"
 description = "${mod_description}"
 
 [[dependencies."${mod_id}"]]
-modId = "neoforge"
-type = "required"
-versionRange = "[21.1,)"
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "minecraft"
-type = "required"
+mandatory = true
 versionRange = "[${minecraft_version}]"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "knot"
-type = "required"
-versionRange = "[${knot_version},)"
+mandatory = true
+versionRange = "[${knot_release_version},)"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "yamlconfig"
-type = "required"
-versionRange = "[${yamlconfig_version},)"
+mandatory = true
+versionRange = "[${yamlconfig_release_version},)"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "uilib"
-type = "required"
-versionRange = "[${uilib_version},)"
+mandatory = true
+versionRange = "[${uilib_release_version},)"
 ordering = "AFTER"
 side = "CLIENT"
-
-[[mixins]]
-config = "tinymobfarm-common.mixins.json"

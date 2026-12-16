@@ -22,7 +22,8 @@
     ]
   },
   "mixins": [
-    "tinymobfarm-common.mixins.json"
+    "tinymobfarm-common.mixins.json",
+    "tinymobfarm-fabric.mixins.json"
   ],
   "accessWidener": "tinymobfarm.accesswidener",
   "depends": {

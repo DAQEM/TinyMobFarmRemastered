@@ -5,13 +5,12 @@ import java.util.function.Consumer;
 import com.daqem.tinymobfarm.TinyMobFarm;
 import com.daqem.tinymobfarm.blockentity.MobFarmBlockEntity;
 import com.daqem.tinymobfarm.MobFarmType;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -55,11 +54,6 @@ public class MobFarmBlock extends BaseEntityBlock {
 		this.mobFarmType = mobFarmType;
 	}
 
-	@Override
-	protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
-		return simpleCodec(properties -> new MobFarmBlock(this.mobFarmType, properties));
-	}
-
 	public MobFarmType getMobFarmType() {
 		return mobFarmType;
 	}
@@ -90,20 +84,22 @@ public class MobFarmBlock extends BaseEntityBlock {
 		}
 	}
 
+	@SuppressWarnings("deprecation")
 	@Override
-	protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack itemStack, @NotNull BlockState blockState, @NotNull Level level, @NotNull BlockPos blockPos, @NotNull Player player, @NotNull InteractionHand interactionHand, @NotNull BlockHitResult blockHitResult) {
-		if (level.isClientSide()) return ItemInteractionResult.SUCCESS;
+	public @NotNull InteractionResult use(@NotNull BlockState blockState, @NotNull Level level, @NotNull BlockPos blockPos, @NotNull Player player, @NotNull InteractionHand interactionHand, @NotNull BlockHitResult blockHitResult) {
+		if (level.isClientSide()) return InteractionResult.SUCCESS;
 
 		BlockEntity tileEntity = level.getBlockEntity(blockPos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
 			player.openMenu(mobFarmBlockEntity);
 		}
 
-		return ItemInteractionResult.CONSUME;
+		return InteractionResult.CONSUME;
 	}
 
+	@SuppressWarnings("deprecation")
 	@Override
-	protected @NotNull BlockState updateShape(@NotNull BlockState blockState, @NotNull Direction direction, @NotNull BlockState blockState2, LevelAccessor levelAccessor, @NotNull BlockPos blockPos, @NotNull BlockPos blockPos2) {
+	public @NotNull BlockState updateShape(@NotNull BlockState blockState, @NotNull Direction direction, @NotNull BlockState blockState2, LevelAccessor levelAccessor, @NotNull BlockPos blockPos, @NotNull BlockPos blockPos2) {
 		BlockEntity tileEntity = levelAccessor.getBlockEntity(blockPos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
 			mobFarmBlockEntity.updateRedstone();
@@ -112,8 +108,9 @@ public class MobFarmBlock extends BaseEntityBlock {
 		return blockState;
 	}
 
+	@SuppressWarnings("deprecation")
 	@Override
-	protected void neighborChanged(@NotNull BlockState blockState, Level level, @NotNull BlockPos blockPos, @NotNull Block block, @NotNull BlockPos blockPos2, boolean bl) {
+	public void neighborChanged(@NotNull BlockState blockState, Level level, @NotNull BlockPos blockPos, @NotNull Block block, @NotNull BlockPos blockPos2, boolean bl) {
 		BlockEntity tileEntity = level.getBlockEntity(blockPos);
 		if (tileEntity instanceof MobFarmBlockEntity mobFarmBlockEntity) {
 			mobFarmBlockEntity.updateRedstone();
@@ -121,20 +118,25 @@ public class MobFarmBlock extends BaseEntityBlock {
 		}
 	}
 
+	@SuppressWarnings("deprecation")
 	@Override
-	protected void onRemove(@NotNull BlockState blockState, @NotNull Level level, @NotNull BlockPos blockPos, @NotNull BlockState newState, boolean movedByPiston) {
-		// Minecraft 1.21.1 does not drop the contents of a removed container by itself.
-		Containers.dropContentsOnDestroy(blockState, newState, level, blockPos);
+	public void onRemove(@NotNull BlockState blockState, @NotNull Level level, @NotNull BlockPos blockPos, @NotNull BlockState newState, boolean movedByPiston) {
+		// Minecraft 1.20.1 does not drop the contents of a removed container by itself.
+		if (!blockState.is(newState.getBlock()) && level.getBlockEntity(blockPos) instanceof MobFarmBlockEntity mobFarmBlockEntity) {
+			Containers.dropContents(level, blockPos, mobFarmBlockEntity);
+			level.updateNeighbourForOutputSignal(blockPos, this);
+		}
 		super.onRemove(blockState, level, blockPos, newState, movedByPiston);
 	}
 
+	@SuppressWarnings("deprecation")
 	@Override
 	public @NotNull VoxelShape getShape(@NotNull BlockState blockState, @NotNull BlockGetter blockGetter, @NotNull BlockPos blockPos, @NotNull CollisionContext collisionContext) {
 		return BOUNDING_BOX;
 	}
 
 	@Override
-	protected boolean propagatesSkylightDown(@NotNull BlockState blockState, @NotNull BlockGetter blockGetter, @NotNull BlockPos blockPos) {
+	public boolean propagatesSkylightDown(@NotNull BlockState blockState, @NotNull BlockGetter blockGetter, @NotNull BlockPos blockPos) {
 		return true;
 	}
 

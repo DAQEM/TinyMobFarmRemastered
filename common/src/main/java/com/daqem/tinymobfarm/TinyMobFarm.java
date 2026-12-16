@@ -9,10 +9,8 @@ import com.daqem.tinymobfarm.client.gui.MobFarmMenu;
 import com.daqem.tinymobfarm.config.TinyMobFarmConfig;
 import com.daqem.tinymobfarm.event.MobInteractionEvent;
 import com.daqem.tinymobfarm.item.TinyMobFarmItems;
-import com.daqem.tinymobfarm.item.component.LassoData;
 import com.daqem.tinymobfarm.util.FakePlayerHelper;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -45,10 +43,6 @@ public class TinyMobFarm {
             TinyMobFarmBlocks.WOODEN_MOB_FARM_BLOCK.get(), TinyMobFarmBlocks.STONE_MOB_FARM_BLOCK.get(), TinyMobFarmBlocks.IRON_MOB_FARM_BLOCK.get(), TinyMobFarmBlocks.GOLD_MOB_FARM_BLOCK.get(), TinyMobFarmBlocks.DIAMOND_MOB_FARM_BLOCK.get(),
             TinyMobFarmBlocks.EMERALD_MOB_FARM_BLOCK.get(), TinyMobFarmBlocks.INFERNAL_MOB_FARM_BLOCK.get(), TinyMobFarmBlocks.ULTIMATE_MOB_FARM_BLOCK.get()), null));
 
-    public static final Registry<DataComponentType<?>> COMPONENTS = Knot.REGISTRAR.createRegistry(BuiltInRegistries.DATA_COMPONENT_TYPE, MOD_ID);
-    public static final RegistryEntry<DataComponentType<LassoData>> LASSO_DATA = COMPONENTS.register("lasso_data", () -> ((DataComponentType.Builder) DataComponentType.builder()).persistent(LassoData.CODEC).networkSynchronized(LassoData.STREAM_CODEC).build());
-
-
     public static void init() {
         TinyMobFarmConfig.init();
         MobInteractionEvent.registerEvent();
@@ -58,7 +52,6 @@ public class TinyMobFarm {
         TABS.register();
         MENUS.register();
         BLOCK_ENTITIES.register();
-        COMPONENTS.register();
     }
 
     public static MutableComponent translatable(String s) {
@@ -82,6 +75,6 @@ public class TinyMobFarm {
     }
 
     public static ResourceLocation getId(String str) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, str);
+        return new ResourceLocation(MOD_ID, str);
     }
 }

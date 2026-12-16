@@ -9,7 +9,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -30,10 +32,10 @@ public class MobFarmBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack itemStack, @NotNull TooltipContext tooltipContext, @NotNull List<Component> tooltip, @NotNull TooltipFlag tooltipFlag) {
+    public void appendHoverText(@NotNull ItemStack itemStack, @Nullable Level level, @NotNull List<Component> tooltip, @NotNull TooltipFlag tooltipFlag) {
         if (Screen.hasShiftDown())
             this.block.getTooltipBuilder(tooltip::add);
         else tooltip.add(TinyMobFarm.translatable("tooltip.hold_shift", ChatFormatting.GRAY));
-        super.appendHoverText(itemStack, tooltipContext, tooltip, tooltipFlag);
+        super.appendHoverText(itemStack, level, tooltip, tooltipFlag);
     }
 }
