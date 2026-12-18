@@ -1,28 +1,29 @@
 package com.daqem.tinymobfarm.blockentity;
 
-import com.daqem.tinymobfarm.TinyMobFarm;
-import com.daqem.tinymobfarm.client.gui.MobFarmMenu;
+import com.daqem.knot.Knot;
 import com.daqem.tinymobfarm.MobFarmType;
+import com.daqem.tinymobfarm.TinyMobFarm;
+import com.daqem.tinymobfarm.block.MobFarmBlock;
+import com.daqem.tinymobfarm.client.gui.MobFarmMenu;
+import com.daqem.tinymobfarm.item.component.LassoData;
 import com.daqem.tinymobfarm.util.EntityHelper;
 import com.daqem.tinymobfarm.util.FakePlayerHelper;
-import com.daqem.tinymobfarm.util.NBTHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -32,276 +33,348 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class MobFarmBlockEntity extends BlockEntity implements MenuProvider, Container {
 
-	private MobFarmType mobFarmData;
-	private LivingEntity livingEntity;
-	private Direction modelFacing = Direction.NORTH;
-	protected NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
-	private int progress;
-	private boolean powered;
-	private boolean shouldUpdate;
-	protected final ContainerData dataAccess = new ContainerData() {
-		@Override
-		public int get(int i) {
+    public static final String MOB_FARM_DATA = "mobFarmData";
+    public static final String CURR_PROGRESS = "currProgress";
+
+    private final MobFarmType mobFarmType;
+    private LivingEntity livingEntity;
+    private Direction modelFacing = Direction.NORTH;
+    private LassoData currentLassoData;
+    protected NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
+    private int progress;
+    private boolean powered;
+    private boolean shouldUpdate;
+    protected final ContainerData dataAccess = new ContainerData() {
+        @Override
+        public int get(int i) {
             return switch (i) {
                 case 0 -> MobFarmBlockEntity.this.progress;
-                case 1 -> MobFarmBlockEntity.this.mobFarmData == null ? 0 : MobFarmBlockEntity.this.mobFarmData.getMaxProgress();
-				case 2 -> MobFarmBlockEntity.this.powered ? 1 : 0;
+                case 1 -> MobFarmBlockEntity.this.mobFarmType.getMaxProgress();
+                case 2 -> MobFarmBlockEntity.this.powered ? 1 : 0;
+                case 3 -> MobFarmBlockEntity.this.mobFarmType.ordinal();
                 default -> 0;
             };
-		}
+        }
 
-		@Override
-		public void set(int i, int j) {
-			switch (i) {
-				case 0 -> MobFarmBlockEntity.this.progress = j;
-				case 2 -> MobFarmBlockEntity.this.powered = j != 0;
-			}
-		}
+        @Override
+        public void set(int i, int j) {
+            switch (i) {
+                case 0 -> MobFarmBlockEntity.this.progress = j;
+                case 2 -> MobFarmBlockEntity.this.powered = j != 0;
+            }
+        }
 
-		@Override
-		public int getCount() {
-			return 3;
-		}
-	};
-	
-	public MobFarmBlockEntity(BlockPos blockPos, BlockState blockState) {
-		super(TinyMobFarm.MOB_FARM_TILE_ENTITY.get(), blockPos, blockState);
-	}
+        @Override
+        public int getCount() {
+            return 4;
+        }
+    };
 
-	@SuppressWarnings("unused")
-	public static void tick(Level level, BlockPos blockPos, BlockState blockState, MobFarmBlockEntity blockEntity) {
-		blockEntity.tick();
-	}
+    public MobFarmBlockEntity(BlockPos blockPos, BlockState blockState) {
+        super(TinyMobFarm.MOB_FARM_TILE_ENTITY.get(), blockPos, blockState);
+        this.mobFarmType = ((MobFarmBlock) blockState.getBlock()).getMobFarmType();
+    }
 
-	public void tick() {
-		if (this.shouldUpdate) {
-			this.updateModel();
-			this.updateRedstone();
-			this.shouldUpdate = false;
-		}
-		if (this.isWorking()) {
-			this.progress++;
-			if (this.level != null) {
-				if (!this.level.isClientSide() && this.mobFarmData != null) {
-					if (this.progress >= this.mobFarmData.getMaxProgress()) {
-						this.progress = 0;
+    @SuppressWarnings("unused")
+    public static void tick(Level level, BlockPos blockPos, BlockState blockState, MobFarmBlockEntity blockEntity) {
+        blockEntity.tick();
+    }
 
-						this.generateDrops();
+    public void tick() {
+        if (this.shouldUpdate) {
+            this.updateModel();
+            this.updateRedstone();
+            this.shouldUpdate = false;
+        }
+        if (this.livingEntity != null) {
+            if (this.level != null && this.level.isClientSide()) {
+                this.livingEntity.yHeadRotO = this.livingEntity.yHeadRot;
+                this.livingEntity.yBodyRotO = this.livingEntity.yBodyRot;
+                this.livingEntity.xRotO = this.livingEntity.getXRot();
+                this.livingEntity.yRotO = this.livingEntity.getYRot();
 
-						if (level instanceof ServerLevel serverLevel) {
-							ServerPlayer daniel = FakePlayerHelper.getPlayer(serverLevel);
-							this.getLasso().hurtAndBreak(this.mobFarmData.getRandomDamage(serverLevel.random), daniel, wut -> {
-							});
-						}
-						this.saveAndSync();
-					}
-				}
-			}
-		} else {
-			this.progress = 0;
-		}
-	}
-	
-	private void generateDrops() {
-		ItemStack lasso = this.getLasso();
-		String lootTableLocation = NBTHelper.getBaseTag(lasso).getString(NBTHelper.MOB_LOOTTABLE_LOCATION);
-		if (lootTableLocation.isEmpty()) return;
+                Player nearestPlayer = null;
+                double closestDistSq = 25.0D; // 5 blocks max distance
+                for (Player player : this.level.players()) {
+                    double distSq = player.distanceToSqr(this.worldPosition.getX() + 0.5D, this.worldPosition.getY() + 0.5D, this.worldPosition.getZ() + 0.5D);
+                    if (distSq < closestDistSq) {
+                        closestDistSq = distSq;
+                        nearestPlayer = player;
+                    }
+                }
 
-		if (this.level instanceof ServerLevel serverLevel) {
-			List<ItemStack> drops = EntityHelper.generateLoot(new ResourceLocation(lootTableLocation), serverLevel, lasso);
-			Direction direction = Direction.DOWN;
-			BlockEntity tileEntity = this.level.getBlockEntity(this.worldPosition.relative(direction));
-			if (tileEntity instanceof Container container) {
-				if (!HopperBlockEntity.isFullContainer(container, direction)) {
-					List<ItemStack> toRemove = new ArrayList<>();
-					for (int i = 0; i < drops.size(); i++) {
-						ItemStack drop = drops.get(i);
-						ItemStack dropLeftOver = HopperBlockEntity.addItem(this, container, drop, direction);
-						if (dropLeftOver.isEmpty()) {
-							toRemove.add(drop);
-						} else {
-							drops.set(i, dropLeftOver);
-						}
-					}
-					drops.removeAll(toRemove);
-				}
-			}
+                float targetYaw;
+                float targetPitch;
 
-			for (ItemStack stack : drops) {
-				ItemEntity entityItem = new ItemEntity(this.level, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1, this.worldPosition.getZ() + 0.5, stack);
-				this.level.addFreshEntity(entityItem);
-			}
-		}
-	}
-	
-	private void updateModel() {
-		if (this.level == null) return;
-		if (this.level.isClientSide()) {
-			if (this.getLasso().isEmpty()) {
-				this.livingEntity = null;
-			} else {
-				CompoundTag nbt = NBTHelper.getBaseTag(this.getLasso());
-				String mobName = nbt.getString(NBTHelper.MOB_NAME);
-				String mobId = nbt.getString(NBTHelper.MOB_ID);
-				//noinspection EqualsBetweenInconvertibleTypes
-				if (this.livingEntity == null || !this.livingEntity.getName().getContents().equals(mobName)) {
-					CompoundTag entityData = nbt.getCompound(NBTHelper.MOB_DATA);
-					entityData.putString("id", mobId);
-					Entity newModel = EntityType.loadEntityRecursive(entityData, this.level, entity -> entity);
-					
-					if (newModel instanceof LivingEntity) {
-						this.livingEntity = (LivingEntity) newModel;
-						this.modelFacing = this.level.getBlockState(this.worldPosition).getValue(HorizontalDirectionalBlock.FACING);
-					}
-				}
-			}
-		}
-	}
-	
-	public boolean isWorking() {
-		if (this.mobFarmData == null || this.getLasso().isEmpty() || this.isPowered()) return false;
-		return this.mobFarmData.isLassoValid(this.getLasso());
-	}
-	
-	public void updateRedstone() {
-		if (this.level == null) return;
-		this.powered = this.level.getBestNeighborSignal(worldPosition) != 0;
-	}
-	
-	public ItemStack getLasso() {
-		return this.items.get(0);
-	}
-	
-	public void setMobFarmData(MobFarmType mobFarmData) {
-		this.mobFarmData = mobFarmData;
-	}
-	
-	public boolean isPowered() {
-		return this.powered;
-	}
-	
-	public LivingEntity getLivingEntity() {
-		return this.livingEntity;
-	}
-	
-	public Direction getModelFacing() {
-		return this.modelFacing;
-	}
-	
-	public void saveAndSync() {
-		if (this.level == null) return;
-		BlockState state = this.level.getBlockState(this.worldPosition);
-		this.level.sendBlockUpdated(worldPosition, state, state, 3);
-		this.setChanged();
-	}
-	
-	@Override
-	public void load(CompoundTag nbt) {
-		super.load(nbt);
-		this.mobFarmData = MobFarmType.values()[nbt.getInt(NBTHelper.MOB_FARM_DATA)];
-		this.progress = nbt.getInt(NBTHelper.CURR_PROGRESS);
-		this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(nbt, this.items);
-		this.shouldUpdate = true;
-	}
+                if (nearestPlayer != null) {
+                    double dx = nearestPlayer.getX() - (this.worldPosition.getX() + 0.5D);
+                    double dy = nearestPlayer.getEyeY() - (this.worldPosition.getY() + 0.5D);
+                    double dz = nearestPlayer.getZ() - (this.worldPosition.getZ() + 0.5D);
 
-	@Override
-	protected void saveAdditional(CompoundTag nbt) {
-		if (this.mobFarmData != null) {
-			nbt.putInt(NBTHelper.MOB_FARM_DATA, this.mobFarmData.ordinal());
-			nbt.putInt(NBTHelper.CURR_PROGRESS, this.progress);
-			ContainerHelper.saveAllItems(nbt, this.items);
-		}
-		super.saveAdditional(nbt);
-	}
+                    double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+                    float globalYaw = (float) (Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
+                    // Make it relative to the renderer's facing direction
+                    targetYaw = globalYaw - this.modelFacing.toYRot();
+                    targetPitch = (float) -(Math.atan2(dy, horizontalDistance) * (180.0D / Math.PI));
+                } else {
+                    targetYaw = 0.0F; // Defaults to looking straightforward
+                    targetPitch = 0.0F;
+                }
 
-	@Nullable
-	@Override
-	public Packet<ClientGamePacketListener> getUpdatePacket() {
-		return ClientboundBlockEntityDataPacket.create(this);
-	}
-	
-	@Override
-	public @NotNull CompoundTag getUpdateTag() {
-		return this.saveWithoutMetadata();
-	}
+                // Smoothly update ONLY the head rotations towards the target pitch and yaw
+                this.livingEntity.yHeadRot = approachRotation(this.livingEntity.yHeadRot, targetYaw, 15.0F);
+                this.livingEntity.setXRot(approachRotation(this.livingEntity.getXRot(), targetPitch, 15.0F));
 
-	@Override
-	public AbstractContainerMenu createMenu(int windowId, Inventory inv, Player player) {
-		return new MobFarmMenu(windowId, inv, this, this.dataAccess);
-	}
+                // Force the body to stay facing straight ahead (0 degrees relative to the block)
+                this.livingEntity.yBodyRot = approachRotation(this.livingEntity.yBodyRot, 0.0F, 15.0F);
+                this.livingEntity.setYRot(approachRotation(this.livingEntity.getYRot(), 0.0F, 15.0F));
+            }
+            this.livingEntity.tickCount++;
+        }
+        if (this.isWorking()) {
+            this.progress++;
+            if (this.level != null) {
+                if (!this.level.isClientSide()) {
+                    if (this.progress >= this.mobFarmType.getMaxProgress()) {
+                        this.progress = 0;
 
-	@Override
-	public @NotNull Component getDisplayName() {
-		return Component.translatable(mobFarmData.getUnlocalizedName());
-	}
+                        this.generateDrops();
 
-	@Override
-	public int getContainerSize() {
-		return this.items.size();
-	}
+                        if (level instanceof ServerLevel serverLevel) {
+                            ServerPlayer daniel = FakePlayerHelper.getPlayer(serverLevel);
+                            this.getLasso().hurtAndBreak(this.mobFarmType.getRandomDamage(serverLevel.getRandom()), daniel, player -> {
+                            });
+                        }
+                        this.saveAndSync();
+                    }
+                }
+            }
+        } else {
+            this.progress = 0;
+        }
+    }
 
-	@Override
-	public boolean isEmpty() {
-		for (ItemStack itemStack : this.items) {
-			if (itemStack.isEmpty()) continue;
-			return false;
-		}
-		return true;
-	}
+    private float approachRotation(float current, float target, float maxChange) {
+        float diff = Mth.wrapDegrees(target - current);
+        if (diff > maxChange) {
+            diff = maxChange;
+        }
+        if (diff < -maxChange) {
+            diff = -maxChange;
+        }
+        return current + diff;
+    }
 
-	@Override
-	public @NotNull ItemStack getItem(int i) {
-		return this.items.get(i);
-	}
+    private void generateDrops() {
+        ItemStack lasso = this.getLasso();
+        if (LassoData.has(lasso)) {
+            if (this.level instanceof ServerLevel serverLevel) {
+                List<ItemStack> drops = EntityHelper.generateLoot(serverLevel, lasso);
+                Direction direction = Direction.DOWN;
+                BlockPos targetPos = getBlockPos().relative(direction);
+                Direction targetSide = direction.getOpposite();
 
-	@Override
-	public @NotNull ItemStack removeItem(int i, int j) {
-		return ContainerHelper.removeItem(this.items, i, j);
-	}
+                for (ItemStack drop : drops) {
+                    if (drop.isEmpty()) continue;
 
-	@Override
-	public @NotNull ItemStack removeItemNoUpdate(int i) {
-		return ContainerHelper.takeItem(this.items, i);
-	}
+                    ItemStack remainder = Knot.ITEM_TRANSFER.insertItem(
+                            serverLevel,
+                            targetPos,
+                            targetSide,
+                            drop.copy()
+                    );
 
-	@Override
-	public void setItem(int i, ItemStack itemStack) {
-		ItemStack itemStack2 = this.items.get(i);
-		boolean bl = !itemStack.isEmpty() && ItemStack.isSameItemSameTags(itemStack2, itemStack);
-		this.items.set(i, itemStack);
-		if (itemStack.getCount() > this.getMaxStackSize()) {
-			itemStack.setCount(this.getMaxStackSize());
-		}
-		if (i == 0 && !bl) {
-			this.progress = 0;
-			this.setChanged();
-		}
-	}
+                    // If there is a remainder (inventory full or no inventory), drop it in the world
+                    if (!remainder.isEmpty()) {
+                        ItemEntity entityItem = new ItemEntity(
+                                this.level,
+                                this.worldPosition.getX() + 0.5,
+                                this.worldPosition.getY() + (1F / 14F * 13F),
+                                this.worldPosition.getZ() + 0.5,
+                                remainder
+                        );
+                        this.level.addFreshEntity(entityItem);
+                    }
+                }
+            }
+        }
+    }
 
-	@Override
-	public boolean stillValid(Player player) {
-		return Container.stillValidBlockEntity(this, player);
-	}
+    private void updateModel() {
+        if (this.level == null) return;
+        if (this.level.isClientSide()) {
+            if (this.getLasso().isEmpty()) {
+                this.livingEntity = null;
+                this.currentLassoData = null;
+            } else {
+                LassoData data = LassoData.get(this.getLasso());
+                if (data != null) {
+                    if (this.livingEntity == null || !data.equals(this.currentLassoData)) {
+                        String mobId = data.mobId().toString();
+                        CompoundTag entityData = data.mobData().copy();
+                        entityData.putString("id", mobId);
+                        Entity newModel = EntityType.loadEntityRecursive(entityData, this.level, entity -> entity);
 
-	@Override
-	public void clearContent() {
-		this.items.clear();
-	}
+                        if (newModel instanceof LivingEntity living) {
+                            living.setId(living.getUUID().hashCode());
+                            this.livingEntity = living;
+                            this.currentLassoData = data;
+                            this.modelFacing = this.level.getBlockState(this.worldPosition).getValue(HorizontalDirectionalBlock.FACING);
 
-	@Override
-	public void setChanged() {
-		super.setChanged();
-		this.shouldUpdate = true;
-	}
+                            // Instantly clear out saved rotations so it starts correctly facing forwards
+                            this.livingEntity.setYRot(0.0F);
+                            this.livingEntity.setXRot(0.0F);
+                            this.livingEntity.yBodyRot = 0.0F;
+                            this.livingEntity.yHeadRot = 0.0F;
+                            this.livingEntity.xRotO = 0.0F;
+                            this.livingEntity.yRotO = 0.0F;
+                            this.livingEntity.yBodyRotO = 0.0F;
+                            this.livingEntity.yHeadRotO = 0.0F;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public boolean isWorking() {
+        if (this.getLasso().isEmpty() || this.isPowered()) return false;
+        return this.mobFarmType.isLassoValid(this.getLasso());
+    }
+
+    public void updateRedstone() {
+        if (this.level == null) return;
+        this.powered = this.level.getBestNeighborSignal(worldPosition) != 0;
+    }
+
+    public ItemStack getLasso() {
+        return this.items.get(0);
+    }
+
+    public boolean isPowered() {
+        return this.powered;
+    }
+
+    public LivingEntity getLivingEntity() {
+        return this.livingEntity;
+    }
+
+    public Direction getModelFacing() {
+        return this.modelFacing;
+    }
+
+    public void saveAndSync() {
+        if (this.level == null) return;
+        BlockState state = this.level.getBlockState(this.worldPosition);
+        this.level.sendBlockUpdated(worldPosition, state, state, 3);
+        this.setChanged();
+    }
+
+    @Override
+    public void load(@NotNull CompoundTag tag) {
+        super.load(tag);
+        if (tag.contains(CURR_PROGRESS, Tag.TAG_ANY_NUMERIC)) {
+            this.progress = tag.getInt(CURR_PROGRESS);
+        }
+        this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag, this.items);
+        this.shouldUpdate = true;
+    }
+
+    @Override
+    protected void saveAdditional(@NotNull CompoundTag tag) {
+        super.saveAdditional(tag);
+        // The type comes from the block, this is only written for the versions that still read it.
+        tag.putInt(MOB_FARM_DATA, this.mobFarmType.ordinal());
+        tag.putInt(CURR_PROGRESS, this.progress);
+        ContainerHelper.saveAllItems(tag, this.items);
+    }
+
+    @Nullable
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public @NotNull CompoundTag getUpdateTag() {
+        return this.saveWithoutMetadata();
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory inv, @NotNull Player player) {
+        return new MobFarmMenu(windowId, inv, this, this.dataAccess);
+    }
+
+    @Override
+    public @NotNull Component getDisplayName() {
+        return Component.translatable(this.mobFarmType.getUnlocalizedName());
+    }
+
+    @Override
+    public int getContainerSize() {
+        return this.items.size();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        for (ItemStack itemStack : this.items) {
+            if (itemStack.isEmpty()) continue;
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public @NotNull ItemStack getItem(int i) {
+        return this.items.get(i);
+    }
+
+    @Override
+    public @NotNull ItemStack removeItem(int i, int j) {
+        return ContainerHelper.removeItem(this.items, i, j);
+    }
+
+    @Override
+    public @NotNull ItemStack removeItemNoUpdate(int i) {
+        return ContainerHelper.takeItem(this.items, i);
+    }
+
+    @Override
+    public void setItem(int i, ItemStack itemStack) {
+        ItemStack itemStack2 = this.items.get(i);
+        boolean bl = !itemStack.isEmpty() && ItemStack.isSameItemSameTags(itemStack2, itemStack);
+        this.items.set(i, itemStack);
+        if (itemStack.getCount() > this.getMaxStackSize()) {
+            itemStack.setCount(this.getMaxStackSize());
+        }
+        if (i == 0 && !bl) {
+            this.progress = 0;
+            this.setChanged();
+        }
+    }
+
+    @Override
+    public boolean stillValid(@NotNull Player player) {
+        return Container.stillValidBlockEntity(this, player);
+    }
+
+    @Override
+    public void clearContent() {
+        this.items.clear();
+    }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        this.shouldUpdate = true;
+    }
 }

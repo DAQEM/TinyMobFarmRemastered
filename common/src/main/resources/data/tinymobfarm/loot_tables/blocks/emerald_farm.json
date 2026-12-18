@@ -10,12 +10,11 @@
 					"name": "tinymobfarm:emerald_farm"
 				}
 			],
-			"conditions":[
+			"conditions": [
 				{
 					"condition": "minecraft:survives_explosion"
 				}
 			]
-
 		}
 	]
 }
