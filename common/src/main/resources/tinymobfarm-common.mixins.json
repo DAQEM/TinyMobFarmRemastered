@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "com.daqem.tinymobfarm.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "refmap": "${mod_id}.refmap.json",
+  "client": [
+  ],
+  "mixins": [
+    "EnchantmentMixin",
+    "RecipeManagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
