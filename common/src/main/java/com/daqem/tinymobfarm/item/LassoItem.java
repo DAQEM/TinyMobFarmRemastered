@@ -1,19 +1,19 @@
 package com.daqem.tinymobfarm.item;
 
-import com.daqem.tinymobfarm.ConfigTinyMobFarm;
+import com.daqem.tinymobfarm.config.TinyMobFarmConfig;
 import com.daqem.tinymobfarm.TinyMobFarm;
+import com.daqem.tinymobfarm.item.component.LassoData;
 import com.daqem.tinymobfarm.util.EntityHelper;
-import com.daqem.tinymobfarm.util.NBTHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.DoubleTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
@@ -22,6 +22,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -32,37 +34,54 @@ public class LassoItem extends Item {
 
     public LassoItem(Properties properties) {
         //noinspection UnstableApiUsage
-        super(properties.arch$tab(TinyMobFarm.JOBSPLUS_TOOLS_TAB).defaultDurability(ConfigTinyMobFarm.lassoDurability.get()));
+        super(properties
+                .durability(TinyMobFarmConfig.lassoDurability.get()));
     }
 
-    public @NotNull InteractionResult interactMob(ItemStack stack, Player player, LivingEntity target, InteractionHand interactionHand) {
-        if (NBTHelper.hasMob(stack)
+    @Override
+    public int getEnchantmentValue() {
+        return 1;
+    }
+
+    public static boolean supportsEnchantment(Enchantment enchantment) {
+        return enchantment == Enchantments.MOB_LOOTING || enchantment == Enchantments.UNBREAKING;
+    }
+
+    /**
+     * Overrides the method that Forge adds to items. On Fabric, EnchantmentHelperMixin calls it.
+     */
+    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+        return supportsEnchantment(enchantment) || enchantment.category.canEnchant(this);
+    }
+
+    public @NotNull InteractionResult interactMob(ItemStack stack, Player player, LivingEntity target) {
+        if (LassoData.has(stack)
                 || !target.isAlive()
                 || !(target instanceof Mob)) {
             return InteractionResult.FAIL;
         }
 
-        if (player.level() instanceof ServerLevel) {
-            if (!target.canChangeDimensions()) {
-                player.sendSystemMessage(TinyMobFarm.translatable("error.cannot_capture_boss"));
+        if (player instanceof ServerPlayer serverPlayer) {
+            ResourceLocation targetLocation = EntityType.getKey(target.getType());
+            if (TinyMobFarmConfig.blacklistedMobs.get().contains(targetLocation.toString())) {
+                serverPlayer.sendSystemMessage(TinyMobFarm.translatable("error.blacklisted_mob").withStyle(ChatFormatting.RED));
                 return InteractionResult.SUCCESS;
             }
-            CompoundTag nbt = NBTHelper.getBaseTag(stack);
             CompoundTag mobData = target.saveWithoutId(new CompoundTag());
-            mobData.put("Rotation", NBTHelper.createNBTList(
-                    DoubleTag.valueOf(0), DoubleTag.valueOf(0)));
             mobData.remove("Fire");
             mobData.remove("HurtTime");
 
-            nbt.put(NBTHelper.MOB_DATA, mobData);
+            LassoData lassoData = new LassoData(
+                    target.getName().getString(),
+                    targetLocation,
+                    mobData,
+                    target.getHealth(),
+                    target.getMaxHealth(),
+                    target instanceof Monster,
+                    target.getLootTable()
+            );
 
-            nbt.putString(NBTHelper.MOB_NAME, target.getName().getString());
-            nbt.putString(NBTHelper.MOB_ID, String.valueOf(target.getType().arch$registryName()));
-            nbt.putString(NBTHelper.MOB_LOOTTABLE_LOCATION, EntityHelper.getLootTableLocation(target));
-            nbt.putDouble(NBTHelper.MOB_HEALTH, Math.round(target.getHealth() * 10) / 10.0);
-            nbt.putDouble(NBTHelper.MOB_MAX_HEALTH, target.getMaxHealth());
-            nbt.putBoolean(NBTHelper.MOB_HOSTILE, target instanceof Monster);
-
+            LassoData.set(stack, lassoData);
             target.discard();
             player.getInventory().setChanged();
         }
@@ -76,7 +95,7 @@ public class LassoItem extends Item {
         if (player == null) return InteractionResult.FAIL;
 
         ItemStack stack = context.getItemInHand();
-        if (!NBTHelper.hasMob(stack)) return InteractionResult.FAIL;
+        if (!LassoData.has(stack)) return InteractionResult.FAIL;
 
         Direction facing = context.getClickedFace();
         BlockPos pos = context.getClickedPos().offset(facing.getStepX(), facing.getStepY(), facing.getStepZ());
@@ -84,31 +103,27 @@ public class LassoItem extends Item {
 
         if (!player.mayUseItemAt(pos, facing, stack)) return InteractionResult.FAIL;
 
-        if (!level.isClientSide()) {
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             Entity mob = EntityHelper.getEntityFromLasso(stack, pos, level);
             if (mob != null) level.addFreshEntity(mob);
 
-            stack.removeTagKey(NBTHelper.MOB);
-            stack.hurtAndBreak(1, player, player1 -> {
+            LassoData.remove(stack);
+            stack.hurtAndBreak(1, serverPlayer, player1 -> {
             });
         }
 
-        return InteractionResult.SUCCESS;
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag flag) {
-        if (NBTHelper.hasMob(stack)) {
-            CompoundTag nbt = NBTHelper.getBaseTag(stack);
-            String id = nbt.getString(NBTHelper.MOB_ID);
-            double health = nbt.getDouble(NBTHelper.MOB_HEALTH);
-            double maxHealth = nbt.getDouble(NBTHelper.MOB_MAX_HEALTH);
-
+    public void appendHoverText(@NotNull ItemStack itemStack, @Nullable Level level, @NotNull List<Component> tooltip, @NotNull TooltipFlag tooltipFlag) {
+        LassoData data = LassoData.get(itemStack);
+        if (data != null) {
             tooltip.add(TinyMobFarm.translatable("tooltip.release_mob.key", ChatFormatting.GRAY));
-            tooltip.add(TinyMobFarm.translatable("tooltip.mob_name.key", ChatFormatting.GRAY, getMobName(stack)));
-            tooltip.add(TinyMobFarm.translatable("tooltip.mob_id.key", ChatFormatting.GRAY, id));
-            tooltip.add(TinyMobFarm.translatable("tooltip.health.key", ChatFormatting.GRAY, health, maxHealth));
-            if (nbt.getBoolean(NBTHelper.MOB_HOSTILE)) {
+            tooltip.add(TinyMobFarm.translatable("tooltip.mob_name.key", ChatFormatting.GRAY, getMobName(itemStack)));
+            tooltip.add(TinyMobFarm.translatable("tooltip.mob_id.key", ChatFormatting.GRAY, data.mobId().toString()));
+            tooltip.add(TinyMobFarm.translatable("tooltip.health.key", ChatFormatting.GRAY, data.mobHealth(), data.mobMaxHealth()));
+            if (data.mobHostile()) {
                 tooltip.add(TinyMobFarm.translatable("tooltip.hostile.key", ChatFormatting.GRAY));
             }
         } else {
@@ -118,11 +133,12 @@ public class LassoItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return NBTHelper.hasMob(stack);
+        return LassoData.has(stack) || super.isFoil(stack);
     }
 
     public Component getMobName(ItemStack itemStack) {
-        CompoundTag nbt = NBTHelper.getBaseTag(itemStack);
-        return TinyMobFarm.literal(nbt.getString(NBTHelper.MOB_NAME));
+        LassoData data = LassoData.get(itemStack);
+        return data == null ? TinyMobFarm.translatable("tooltip.unknown.key") : TinyMobFarm.literal(data.mobName());
     }
+
 }

@@ -10,12 +10,11 @@
 					"name": "tinymobfarm:ultimate_farm"
 				}
 			],
-			"conditions":[
+			"conditions": [
 				{
 					"condition": "minecraft:survives_explosion"
 				}
 			]
-
 		}
 	]
 }
