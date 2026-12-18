@@ -1,0 +1,177 @@
+name: tinymobfarm_e2e
+topology:
+  server: true
+  clients: [alice]
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command: { command: "op alice" }
+  - server.world.fill: { from: [-8, 3, -8], to: [8, 3, 8], block: "minecraft:stone" }
+  - server.world.clear_area: { from: [-8, 4, -8], to: [8, 8, 8] }
+  - server.world.set_time: { time: 6000 }
+  - server.world.set_weather: { weather: "clear" }
+  - server.wait_ticks: { ticks: 10 }
+
+cases:
+  - name: lasso_capture_and_release_cow
+    steps:
+      - server.world.clear_area: { from: [-4, 4, -4], to: [4, 8, 4] }
+      - server.run_command: { command: "kill @e[type=minecraft:cow]" }
+      - server.player.clear_inventory: { name: alice }
+      - server.player.set_gamemode: { name: alice, mode: survival }
+      - server.player.give: { name: alice, item: "tinymobfarm:lasso", count: 1 }
+      - server.player.teleport: { name: alice, pos: [0.5, 4.0, 0.5], yaw: 180.0, pitch: 20.0 }
+      - client.alice.input.look: { yaw: 180.0, pitch: 20.0 }
+      - server.world.spawn_entity:
+          entity: "minecraft:cow"
+          pos: [0.5, 4.0, -1.2]
+          nbt: "{NoAI:1b}"
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.query_entities:
+              center: [0.5, 4.0, -1.0]
+              radius: 5.0
+              entity_type: "minecraft:cow"
+              save_as: cows_after_capture
+          expr: "len(cows_after_capture.entities) == 0"
+      - server.player.query: { name: alice, save_as: srv_p }
+      - client.alice.player.query: { save_as: cli_p }
+      - assert:
+          expr: "len(srv_p.inventory) > 0 && len(cli_p.inventory) > 0"
+          message: "Expected lasso to remain in inventory on both server and client"
+      - client.alice.input.look: { yaw: 180.0, pitch: 55.0 }
+      - server.wait_ticks: { ticks: 2 }
+      - client.alice.input.use_item: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.query_entities:
+              center: [0.5, 4.0, -1.0]
+              radius: 6.0
+              entity_type: "minecraft:cow"
+              save_as: cows_after_release
+          expr: "len(cows_after_release.entities) >= 1"
+      - server.run_command: { command: "kill @e[type=minecraft:cow]" }
+
+  - name: mob_farm_gui_and_loot_generation
+    steps:
+      - server.world.clear_area: { from: [-4, 4, -4], to: [4, 8, 4] }
+      - server.run_command: { command: "kill @e[type=minecraft:cow]" }
+      - server.run_command: { command: "kill @e[type=minecraft:item]" }
+      - server.player.clear_inventory: { name: alice }
+      - server.player.set_gamemode: { name: alice, mode: survival }
+      # Place a stone pedestal at [0, 4, -2] and have alice place ultimate_farm on top at [0, 5, -2]
+      # so MobFarmBlock#setPlacedBy initializes mobFarmData cleanly.
+      - server.world.set_block: { pos: [0, 4, -2], block: "minecraft:stone" }
+      - server.player.give: { name: alice, item: "tinymobfarm:ultimate_farm", count: 1 }
+      - server.player.teleport: { name: alice, pos: [0.5, 4.0, -0.5], yaw: 180.0, pitch: 26.0 }
+      - client.alice.input.look: { yaw: 180.0, pitch: 26.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 5, -2], save_as: placed_farm }
+          expr: "placed_farm.block == 'tinymobfarm:ultimate_farm'"
+      # Swap pedestal underneath for a chest to receive generated loot via Knot.ITEM_TRANSFER
+      - server.world.set_block: { pos: [0, 4, -2], block: "minecraft:chest" }
+      - server.wait_ticks: { ticks: 5 }
+      # Capture a cow into a lasso
+      - server.player.clear_inventory: { name: alice }
+      - server.player.give: { name: alice, item: "tinymobfarm:lasso", count: 1 }
+      - server.player.teleport: { name: alice, pos: [3.5, 4.0, 0.5], yaw: 180.0, pitch: 20.0 }
+      - client.alice.input.look: { yaw: 180.0, pitch: 20.0 }
+      - server.world.spawn_entity:
+          entity: "minecraft:cow"
+          pos: [3.5, 4.0, -1.2]
+          nbt: "{NoAI:1b}"
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.query_entities:
+              center: [3.5, 4.0, -1.0]
+              radius: 5.0
+              entity_type: "minecraft:cow"
+              save_as: cap_cows
+          expr: "len(cap_cows.entities) == 0"
+      # Insert the captured lasso into the mob farm slot 0
+      - server.run_command:
+          command: "item replace block 0 5 -2 container.0 from entity alice weapon.mainhand"
+          save_as: insert_res
+      - assert:
+          expr: "insert_res.success == true"
+          message: "Expected filled lasso to be inserted into mob farm container"
+      # Open MobFarmScreen to verify UILib screen + EntityComponent + MobFarmRenderer
+      - server.player.clear_inventory: { name: alice }
+      - server.player.teleport: { name: alice, pos: [0.5, 4.0, -0.5], yaw: 180.0, pitch: 10.0 }
+      - client.alice.input.look: { yaw: 180.0, pitch: 10.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.use_item: {}
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect: { save_as: farm_screen }
+          expr: "farm_screen.open == true && farm_screen.class_name contains 'MobFarmScreen'"
+      - client.alice.wait_ticks: { ticks: 10 }
+      - client.alice.screen.close: {}
+      # Wait for ultimate_farm (0.5s = 10 ticks) to generate cow loot into the chest below
+      - wait_until:
+          timeout_ticks: 80
+          interval_ticks: 5
+          actor: server
+          call:
+            server.container.query: { pos: [0, 4, -2], save_as: chest_loot }
+          expr: "len(chest_loot.slots) > 0"
+      # Verify redstone signal stops further loot generation
+      - server.world.set_block: { pos: [1, 5, -2], block: "minecraft:redstone_block" }
+      - server.world.set_block: { pos: [0, 4, -2], block: "minecraft:air" }
+      - server.world.set_block: { pos: [0, 4, -2], block: "minecraft:chest" }
+      - server.wait_ticks: { ticks: 30 }
+      - server.container.query: { pos: [0, 4, -2], save_as: redstone_chest }
+      - assert:
+          expr: "len(redstone_chest.slots) == 0"
+          message: "Expected redstone power to pause mob farm loot generation"
+      # Verify breaking the farm in survival (MobFarmBlock#playerDestroy) drops the lasso
+      - server.world.set_block: { pos: [1, 5, -2], block: "minecraft:air" }
+      - server.run_command: { command: "kill @e[type=minecraft:item]" }
+      - server.player.clear_inventory: { name: alice }
+      - server.player.give: { name: alice, item: "minecraft:diamond_pickaxe", count: 1 }
+      - server.run_command: { command: "enchant alice minecraft:efficiency 5" }
+      - server.run_command: { command: "effect give alice minecraft:haste 10 255 true" }
+      - server.player.teleport: { name: alice, pos: [0.5, 4.0, -0.5], yaw: 180.0, pitch: 10.0 }
+      - client.alice.input.look: { yaw: 180.0, pitch: 10.0 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.attack: { hold_ticks: 5 }
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block: { pos: [0, 5, -2], save_as: broken_farm }
+          expr: "broken_farm.block == 'minecraft:air'"
+      - server.world.query_entities:
+          center: [0.5, 5.0, -2.0]
+          radius: 5.0
+          entity_type: "minecraft:item"
+          save_as: dropped_items
+      - server.player.query: { name: alice, save_as: post_break_player }
+      - assert:
+          expr: "len(dropped_items.entities) >= 1 || len(post_break_player.inventory) >= 2"
+          message: "Expected breaking mob farm to drop farm block and stored lasso"
