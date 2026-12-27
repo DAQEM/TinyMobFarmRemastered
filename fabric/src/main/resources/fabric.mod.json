@@ -21,9 +21,6 @@
       "com.daqem.tinymobfarm.fabric.TinyMobFarmClientFabric"
     ]
   },
-  "mixins": [
-    "tinymobfarm-common.mixins.json"
-  ],
   "accessWidener": "tinymobfarm.accesswidener",
   "depends": {
     "fabricloader": ">=0.16.10",
