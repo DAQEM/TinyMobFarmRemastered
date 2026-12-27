@@ -46,6 +46,3 @@ type = "required"
 versionRange = "[${uilib_version},)"
 ordering = "AFTER"
 side = "CLIENT"
-
-[[mixins]]
-config = "tinymobfarm-common.mixins.json"
