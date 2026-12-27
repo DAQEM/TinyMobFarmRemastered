@@ -47,13 +47,6 @@ public class LassoItem extends Item {
         return enchantment == Enchantments.MOB_LOOTING || enchantment == Enchantments.UNBREAKING;
     }
 
-    /**
-     * Overrides the method that Forge adds to items. On Fabric, EnchantmentHelperMixin calls it.
-     */
-    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
-        return supportsEnchantment(enchantment) || enchantment.category.canEnchant(this);
-    }
-
     public @NotNull InteractionResult interactMob(ItemStack stack, Player player, LivingEntity target) {
         if (LassoData.has(stack)
                 || !target.isAlive()
